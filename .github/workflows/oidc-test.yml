@@ -1,0 +1,59 @@
+# ------------------------------------------------------------
+# GitHub → AWS OIDC Authentication Test
+#
+# Prerequisites Setup
+#
+# 1. Create OIDC Provider in AWS IAM
+#    Provider URL: https://token.actions.githubusercontent.com
+#    Audience: sts.amazonaws.com
+#
+# 2. Create IAM Role in AWS (example: github-oidc-role)
+#
+# 3. Attach required policies to the role (for test you can use):
+#    - AWS STS access (or AdministratorAccess in test accounts)
+#
+# 4. Configure Trust Relationship in IAM Role:
+#
+# {
+#   "Effect": "Allow",
+#   "Principal": {
+#     "Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
+#   },
+#   "Action": "sts:AssumeRoleWithWebIdentity",
+#   "Condition": {
+#     "StringLike": {
+#       "token.actions.githubusercontent.com:sub": "repo:<GITHUB_USERNAME>/aws-oidc-test:*"
+#     }
+#   }
+# }
+#
+# 5. Update the role ARN below in role-to-assume.
+#
+# ------------------------------------------------------------
+
+name: GitHub AWS OIDC
+
+on:
+  push:
+    branches: [ aws-oidc-test ]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  oidc-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ap-south-1
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE }}
+
+      - name: Test AWS Credentials
+        run: aws sts get-caller-identity
