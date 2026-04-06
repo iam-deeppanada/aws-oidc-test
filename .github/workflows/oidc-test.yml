@@ -35,7 +35,8 @@ name: GitHub AWS OIDC
 
 on:
   push:
-    branches: [ aws-oidc-test ]
+    branches: [ main ]
+  workflow_dispatch:
 
 permissions:
   id-token: write
